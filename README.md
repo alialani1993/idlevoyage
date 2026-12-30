@@ -4,6 +4,8 @@ A browser prototype of a desktop pirate game that lives inside a compass framed 
 
 Play it: https://alialani1993.github.io/idlevoyage/
 
+Desktop version for Windows, Mac and Linux: [download the latest build](https://github.com/alialani1993/idlevoyage/releases/latest). The builds aren't signed yet, so your computer will warn you the first time. The release notes say how to get past that.
+
 ## How to play
 
 The tabs under the stats box hold the telescope, the hold and the quest log. You can also scroll or pinch to change the view.
@@ -30,12 +32,15 @@ The code is all in `index.html`, the images are in `assets/`, and there is no bu
 cd desktop
 npm install
 npm start        # run it
-npm run dist     # build a Windows app in desktop/dist
+npm test         # check click-through, dragging, the mini version and hiding
+npm run dist     # build the app for this computer in desktop/dist
 ```
+
+To put out a new version, change `version` in `desktop/package.json`, then push a matching tag such as `v0.2.1`. GitHub builds the app on Windows, Mac and Linux, runs the tests on each, and adds the files to the Releases page. The download button on the web page always gets the latest release.
 
 - **Move it:** drag the wooden rim.
 - **Gear:** size, keep on top, hide and quit. Right-clicking the compass or using the icon by the clock works too.
 - **Mini version:** the button at the top left of the stats box shrinks the game to just the wheel. The ring shows the voyage across the top, hull at the lower left and water in the bilge at the lower right. Time left is at the top of the glass and gold at the bottom. Point at the glass for the buttons that open the full view and the settings menu, where you can pick a size from 160 to 440 px.
 - **Ctrl+Alt+P** hides or shows the ship. She keeps sailing while hidden.
 
-A window can only take the mouse everywhere or nowhere, so the app asks the game about 30 times a second whether the spot under the cursor is solid (`solidAt` in `index.html`) and switches click-through to match (`watch` in `desktop/main.js`).
+A window can only take the mouse everywhere or nowhere, so the app asks the game about 30 times a second whether the spot under the cursor is solid (`solidAt` in `index.html`) and switches click-through to match (`watch` in `desktop/main.js`). Linux desktops that use Wayland don't share the cursor's position, so there the window is cut to the outline of the wheel and boxes instead.

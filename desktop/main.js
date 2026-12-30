@@ -1,6 +1,11 @@
 const { app, BrowserWindow, Menu, Tray, ipcMain, screen, globalShortcut, nativeImage } = require('electron');
 const fs = require('fs'), path = require('path');
 
+const MAC = process.platform === 'darwin';
+/* Linux on Wayland won't say where the mouse is while it is outside our window, so the trick below can't work there.
+   Instead the window is cut to the outline of the wheel and the boxes, and clicks outside that outline pass through. */
+const SHAPED = process.platform === 'linux' && (process.env.XDG_SESSION_TYPE === 'wayland' || !!process.env.WAYLAND_DISPLAY || !!process.env.IDLE_VOYAGE_SHAPED);
+
 // the game at 100%. It needs 700 of height; the rest is see-through room for the hold to open into
 const BASE = { w: 460, h: 1000, need: 700, open: 900 };
 const SCALES = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6];
@@ -77,7 +82,7 @@ function onTop(on) { set.top = on; win.setAlwaysOnTop(on); keep(); tell(); menu(
 /* ---------- click-through ----------
    A window can only take the mouse everywhere or nowhere. So about 30 times a second we ask the
    game whether the spot under the cursor is solid, and switch the whole window to match. */
-function ignore(on) { if (on === ignoring || !win) return; ignoring = on; win.setIgnoreMouseEvents(on); }
+function ignore(on) { if (SHAPED || on === ignoring || !win) return; ignoring = on; win.setIgnoreMouseEvents(on); }
 function watch() {
   if (!win || win.isDestroyed() || !win.isVisible()) return;
   const p = screen.getCursorScreenPoint();
@@ -117,18 +122,23 @@ function start() {
   win = new BrowserWindow({
     ...(set.mini ? place(set.mx, set.my) : place(set.x, set.y)), title: 'Idle Voyage', icon: path.join(__dirname, 'icon.png'), show: false,
     transparent: true, backgroundColor: '#00000000', frame: false, thickFrame: false, hasShadow: false,
-    resizable: false, maximizable: false, fullscreenable: false, alwaysOnTop: set.top,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false }
+    acceptFirstMouse: true, resizable: false, maximizable: false, fullscreenable: false, alwaysOnTop: set.top,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), additionalArguments: SHAPED ? ['--shaped'] : [], contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false }
   });
   ignore(true);
-  win.removeMenu();
+  if (MAC) Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }])); else win.removeMenu();
+  win.on('page-title-updated', e => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', e => e.preventDefault());
   win.webContents.on('did-finish-load', () => { win.webContents.setZoomFactor(zoom); win.showInactive(); menu(); setTimeout(() => win && tell(), 300); });
   win.on('closed', () => { win = null; });
   win.loadFile(path.join(__dirname, 'game', 'index.html'), set.mini ? { hash: 'mini' } : {});
-  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 32, height: 32 }));
-  tray.setToolTip('Idle Voyage'); tray.on('click', toggle); menu();
+  const art = nativeImage.createFromPath(path.join(__dirname, 'icon.png'));
+  let small = art.resize({ width: 32, height: 32 });
+  if (MAC) { small = nativeImage.createEmpty(); for (const n of [1, 2]) small.addRepresentation({ scaleFactor: n, width: 18 * n, height: 18 * n, buffer: art.resize({ width: 18 * n, height: 18 * n, quality: 'best' }).toPNG() }); }
+  tray = new Tray(small); tray.setToolTip('Idle Voyage');
+  if (!MAC) tray.on('click', toggle);                  // on a Mac the click already opens the menu
+  menu();
   globalShortcut.register(HIDE_KEY, toggle);
   setInterval(watch, 33); setInterval(follow, 12);
   screen.on('display-removed', () => win && settle(...(set.mini ? [set.mx, set.my] : [set.x, set.y])));
@@ -142,6 +152,17 @@ ipcMain.on('drag', (e, on) => {
   if (on) { const p = screen.getCursorScreenPoint(); drag = { ...win.getBounds(), px: p.x, py: p.y }; }
   else if (drag) { follow(); drag = null; moved = true; const b = win.getBounds(); settle(b.x, b.y); }
 });
+ipcMain.on('shape', (e, list) => {
+  if (!mine(e) || !SHAPED || !Array.isArray(list)) return;
+  const b = win.getBounds(), out = [];
+  for (const r of list.slice(0, 600)) {
+    if (!Array.isArray(r) || !r.every(Number.isFinite)) continue;
+    const x = Math.max(0, Math.floor(r[0] * zoom)), y = Math.max(0, Math.floor(r[1] * zoom));
+    const width = Math.min(b.width, Math.ceil(r[2] * zoom)) - x, height = Math.min(b.height, Math.ceil(r[3] * zoom)) - y;
+    if (width > 0 && height > 0) out.push({ x, y, width, height });
+  }
+  if (out.length) win.setShape(out);
+});
 ipcMain.on('resize', (e, step) => { if (mine(e)) resize(step); });
 ipcMain.on('mini', (e, on, x, y) => { if (mine(e) && Number.isFinite(x) && Number.isFinite(y)) mini(!!on, x, y); });
 ipcMain.on('top', (e, on) => { if (mine(e)) onTop(on); });
@@ -152,6 +173,7 @@ ipcMain.on('menu', e => { if (mine(e)) menu().popup({ window: win }); });
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win && !win.isVisible()) toggle(); });
+  app.on('activate', () => { if (win && !win.isVisible()) toggle(); });
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => globalShortcut.unregisterAll());
   app.whenReady().then(start);

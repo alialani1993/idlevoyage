@@ -121,6 +121,13 @@ input[type=radio]:focus-visible{outline:2px solid #fff;outline-offset:4px}
 .row span{display:flex;gap:5px;flex:none}.row .act{min-width:48px;padding:0 9px}
 .row i{font-style:normal;font-weight:700}.buy{color:#17593a}.sell{color:#8a5200}
 .ship{display:flex;gap:12px;align-items:center;margin-top:4px}.ship img{width:104px;flex:none;filter:drop-shadow(-4px 6px 5px #0007)}.ship>div{flex:1}.ship>div>b{font-size:20px}.ship p{display:flex;justify-content:space-between;gap:8px;margin:2px 0!important;border-bottom:1px dotted #6b431a80}.ship em{font-style:normal;font-weight:700;text-align:right}.ship .act{width:100%;margin-top:8px}
+#dl{position:fixed;right:20px;top:20px;z-index:5}.desktop #dl{display:none}
+#dlBar{display:flex;gap:2px;justify-content:flex-end}#dl a{color:var(--ink);text-decoration:none;display:flex;align-items:center;justify-content:center;gap:9px}#dl a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#dlMain{height:48px;padding:0 16px 0 13px;font-size:18px;border-radius:7px 0 0 7px}#dlMore{width:42px;padding:0;border-radius:0 7px 7px 0;display:grid;place-items:center}#dl svg{width:22px;height:22px;flex:none;fill:none;stroke:#2a1a0c;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#dlMore svg{width:16px;height:9px}
+#dlBox{position:absolute;right:0;top:58px;width:330px;max-width:calc(100vw - 16px);padding:12px 16px 14px;border-radius:5px;background:url(assets/paper.webp) 20% 10%/760px;box-shadow:inset 0 0 40px #7a4d1f90,0 0 0 1px #6b431a,0 16px 34px #000c}
+#dlBox header{display:flex;align-items:center;justify-content:space-between;margin:-6px -10px 0 0}#dlBox h2{font:400 21px/1.1 "IM Fell English SC",Georgia,serif;margin:0}#dlShut{width:44px;height:44px;border:0;background:none;font-size:30px;line-height:1}
+#dlBox p{margin:0 0 10px;line-height:1.25}#dlBox div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#dlBox p[id]{margin:12px 0 0;padding-top:10px;border-top:1px solid #6b431a60}
+@media(max-width:760px){#dl{right:6px;top:6px}#dlMore,#dlMain span{display:none}#dlMain{width:44px;height:44px;padding:0;border-radius:50%}#dlBox{top:50px}#app:has(#sheet:not([hidden]))~#dl{display:none}}
 [hidden]{display:none!important}
 #note{display:none;background:url(assets/paper.webp) 70% 10%/640px;border-radius:2px;line-height:1.25;box-shadow:inset 0 0 24px #7a4d1f80,0 6px 14px #0007}
 #note p{margin:0}#note p+p{margin-top:9px}
@@ -164,6 +171,15 @@ input[type=radio]:focus-visible{outline:2px solid #fff;outline-offset:4px}
  </div>
  <aside id="note"><p>Buy goods where they are cheap and sell them where they are wanted.</p><p>The telescope zooms between your crew, the voyage and the world chart. You can also scroll or pinch.</p><p>The boxes open your hold. In port, tap the island for its market, quests and shipyard. At sea, that tab is your quest log.</p><p>Drag the wooden rim to move the window.</p></aside>
 </main>
+<div id="dl">
+ <div id="dlBar"><a class="act" id="dlMain" href="https://github.com/alialani1993/idlevoyage/releases/latest/download/Idle-Voyage-Windows.zip" aria-label="Download the desktop version"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10.5l5 5 5-5M4 20h16"/></svg><span>Get the desktop version</span></a><button class="act" id="dlMore" aria-label="All systems" aria-expanded="false"><svg viewBox="0 0 18 10" aria-hidden="true"><path d="M2 2l7 6 7-6"/></svg></button></div>
+ <section id="dlBox" aria-label="Desktop version" hidden><header><h2>Sail on your desktop</h2><button id="dlShut" aria-label="Close">×</button></header><p>The same game in a see-through window that floats over your work. For computers only.</p>
+  <div><a class="act" id="dl-win" href="https://github.com/alialani1993/idlevoyage/releases/latest/download/Idle-Voyage-Windows.zip">Windows</a><a class="act" id="dl-mac" href="https://github.com/alialani1993/idlevoyage/releases/latest/download/Idle-Voyage-Mac.zip">Mac</a><a class="act" id="dl-linux" href="https://github.com/alialani1993/idlevoyage/releases/latest/download/Idle-Voyage-Linux.tar.gz">Linux</a></div>
+  <p id="how-win" hidden><b>First time on Windows:</b> unzip the folder and open Idle Voyage.exe. If a blue box appears, choose More info, then Run anyway. This test build isn’t signed yet.</p>
+  <p id="how-mac" hidden><b>First time on a Mac:</b> unzip it and open Idle Voyage. Your Mac will refuse, because this test build isn’t signed yet. Go to System Settings, Privacy &amp; Security, scroll down and choose Open Anyway.</p>
+  <p id="how-linux" hidden><b>First time on Linux:</b> extract the folder and open idle-voyage inside it. It needs a 64-bit Intel or AMD computer.</p>
+ </section>
+</div>
 <script>
 {
 const $=i=>document.getElementById(i),T=Math.PI*2,{sin,cos,hypot,atan2,min,max,abs,random,PI,round}=Math;
@@ -528,11 +544,19 @@ if(DESK){let held=false;addEventListener('pointerdown',()=>held=true,true);for(c
  const flip=()=>{const r=cv.getBoundingClientRect();$('win').style.opacity=0;requestAnimationFrame(()=>requestAnimationFrame(()=>DESK.mini(!MINI,r.left+r.width/2,r.top+r.height/2)))};DESK.onFlip(flip);$('tiny').onclick=$('mBig').onclick=flip;$('mGear').onclick=()=>DESK.menu();
  const opts=on=>{$('opts').hidden=!on;$('gear').setAttribute('aria-expanded',on)};$('gear').onclick=()=>opts($('opts').hidden);addEventListener('pointerdown',e=>{if(!e.target.closest('#opts,#gear'))opts(false)});
  $('less').onclick=()=>DESK.resize(-1);$('more').onclick=()=>DESK.resize(1);$('ontop').onchange=e=>DESK.top(e.target.checked);$('hide').onclick=()=>{opts(false);DESK.hide()};$('quit').onclick=()=>{save();DESK.quit()};
+ // Linux on Wayland: send the outline of everything solid, and the window is cut to fit it
+ if(DESK.shaped){let had='';setInterval(()=>{const L=[],r=cv.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,R=S*.486;for(let v=-R;v<R;v+=3){const w=Math.sqrt(max(0,R*R-min(abs(v),abs(v+3))**2));L.push([x-w,y+v,x+w,y+v+3])}
+  const add=(q,m)=>document.querySelectorAll(q).forEach(e=>{const b=e.getBoundingClientRect();if(b.width&&b.height)L.push([b.left-m,b.top-m,b.right+m,b.bottom+m])});if(!MINI){add('#hud,#hang>*,#opts,#goods',4);add('#drawer.open>div',2);add('#sheet,#gear,#tiny,#log.pop',0);add('#gUp.go',4)}
+  const k=JSON.stringify(L.map(b=>b.map(round)));if(k!=had){had=k;DESK.shape(L)}},100);cv.addEventListener('pointerleave',()=>{if(MINI&&!document.querySelector('#mini:hover'))$('mini').classList.remove('over')});cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();$('mini').classList.toggle('over',MINI&&!held&&hypot(e.clientX-r.left-S/2,e.clientY-r.top-S/2)<Q*.86)})}
  // keep sailing while the window is hidden, when the browser stops drawing
  setInterval(()=>{const n=performance.now();if(prev&&n-prev>900){run(min((n-prev)/1000,5));prev=n;ui()}},1000)}
 // the mini version's clock runs down by the second, and drifts to a new guess when the wind, crew or a battle changes it
 let clock=-1;const mini=dt=>{const f=G.foe?58:46;reach+=(f-reach)*(1-Math.exp(-dt*1.6));if(G.dock>=0){clock=-1}else{const g=guess();clock=clock<0||abs(g-clock)>25?g:max(0,clock-dt+(g-clock)*min(1,dt*.35))}
  const s=Math.ceil(clock),x=G.dock>=0?'In port':`${s/60|0}:${String(s%60).padStart(2,'0')}`;if($('mTime').textContent!=x)$('mTime').textContent=x};
+// the download button on the web page: picks the visitor's system, and says how to open the first time
+if(!DESK){const u=navigator.userAgent,sys=/Android|iPhone|iPad|Mobile/.test(u)||/Mac/.test(u)&&navigator.maxTouchPoints>1?'':/Win/.test(u)?'win':/Mac/.test(u)?'mac':/Linux|X11/.test(u)?'linux':'',N={win:'Windows',mac:'Mac',linux:'Linux'},pop=on=>{$('dlBox').hidden=!on;$('dlMore').setAttribute('aria-expanded',on)};
+ const pick=k=>{for(const x in N)$('how-'+x).hidden=x!=k},main=$('dlMain');if(sys){main.href=$('dl-'+sys).href;main.lastElementChild.textContent='Download for '+N[sys]}else main.onclick=e=>{e.preventDefault();pop($('dlBox').hidden)};
+ if(sys)main.addEventListener('click',()=>{pick(sys);pop(true)});pick(sys);$('dlMore').onclick=()=>pop($('dlBox').hidden);$('dlShut').onclick=()=>pop(false);for(const k in N)$('dl-'+k).addEventListener('click',()=>pick(k));addEventListener('keydown',e=>{if(e.key=='Escape')pop(false)});addEventListener('pointerdown',e=>{if(!e.target.closest('#dl'))pop(false)})}
 const run=s=>{while(s>0){const d=min(.05,s);step(d);s-=d}};
 let prev=0;const frame=n=>{if(DESK&&n-prev<30)return requestAnimationFrame(frame);sea.lag?.(n-prev-(DESK?17:0));const gap=max(0,(n-prev)/1000||0),dt=min(.05,gap);prev=n;run(DESK?min(gap,2):dt);Z+=(G.z-Z)*(1-Math.exp(-dt*5.5));if(abs(G.z-Z)<.004)Z=G.z;ui();purse(dt);if(MINI)mini(gap);draw();requestAnimationFrame(frame)};
 const begin=()=>{learn(24);learn(0);offer()};

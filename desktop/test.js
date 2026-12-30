@@ -1,0 +1,44 @@
+// Starts the desktop app with a pretend mouse and checks what it does. Run with: npm test
+const { app, screen, BrowserWindow, Menu, ipcMain } = require('electron');
+const fs = require('fs'), path = require('path'), os = require('os');
+app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'idlevoyage-')));
+app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+const shots = path.join(__dirname, 'dist', 'test-' + process.platform); fs.mkdirSync(shots, { recursive: true });
+let mouse = { x: 0, y: 0 }, through = null, items = [], bad = 0;
+app.whenReady().then(() => { screen.getCursorScreenPoint = () => ({ ...mouse }); });
+const real = BrowserWindow.prototype.setIgnoreMouseEvents;
+BrowserWindow.prototype.setIgnoreMouseEvents = function (on) { through = on; return real.apply(this, arguments); };
+const build = Menu.buildFromTemplate; Menu.buildFromTemplate = t => { if (t.length > 3) items = t; return build.call(Menu, t); };
+process.on('uncaughtException', e => { console.log('FAIL', e); app.exit(1); });
+setTimeout(() => { console.log('FAIL took too long'); app.exit(1); }, 90000);
+require('./main.js');
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const ok = (name, yes, more = '') => { if (!yes) bad++; console.log(yes ? 'ok  ' : 'FAIL', name, more); };
+app.whenReady().then(async () => {
+  await wait(7000);
+  const win = BrowserWindow.getAllWindows()[0], run = s => win.webContents.executeJavaScript(s), zoom = () => win.webContents.getZoomFactor();
+  const shot = async n => fs.writeFileSync(path.join(shots, n + '.png'), (await win.webContents.capturePage()).toPNG());
+  const spot = id => run(`(()=>{const r=document.getElementById('${id}').getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2,r.width]})()`);
+  const point = async (x, y) => { const b = win.getBounds(); mouse = { x: Math.round(b.x + x * zoom()), y: Math.round(b.y + y * zoom()) }; await wait(350); return through === false; };
+  const wide = screen.getPrimaryDisplay();
+  console.log(process.platform, process.arch, 'Electron', process.versions.electron, 'screen', wide.workArea, 'pixels per point', wide.scaleFactor, 'window', win.getBounds(), 'zoom', zoom());
+  console.log('drawing with', await run("(()=>{const g=document.createElement('canvas').getContext('webgl');if(!g)return 'no WebGL';const e=g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'WebGL'})()"));
+  ok('window is showing and on top', win.isVisible() && win.isAlwaysOnTop());
+  let [x, y, w] = await spot('c'); await shot('full');
+  const px = (await win.webContents.capturePage()).toBitmap(); ok('corner is see-through', px[3] === 0, 'alpha ' + px[3]);
+  ok('sea takes the mouse', await point(x, y));
+  ok('corner lets clicks through', !await point(x - w * .47, y - w * .47));
+  const [tx, ty] = await spot('box'); ok('tabs take the mouse', await point(tx, ty));
+  ok('empty room below lets clicks through', !await point(x, ty + 120));
+  const before = (await spot('c'))[1]; await run("document.getElementById('box').click()"); await wait(900); ok('hold opens without moving the compass', (await spot('c'))[1] === before); await shot('hold'); await run("document.getElementById('box').click()"); await wait(500);
+  const a = win.getBounds(); mouse = { x: a.x + 60, y: a.y + 200 }; ipcMain.emit('drag', { sender: win.webContents }, true); mouse = { x: mouse.x - 80, y: mouse.y + 30 }; await wait(200); ipcMain.emit('drag', { sender: win.webContents }, false); await wait(300);
+  const c = win.getBounds(); ok('dragging moves the window', c.x - a.x === -80 && c.y - a.y === 30, `${c.x - a.x}, ${c.y - a.y}`);
+  await run("document.getElementById('tiny').click()"); await wait(1200); const m = win.getBounds(); ok('mini version is a small square', m.width === 220 && m.height === 220, `${m.width} x ${m.height}`); await shot('mini');
+  [x, y, w] = await spot('c'); ok('mini glass takes the mouse', await point(x, y)); await wait(300); await shot('mini-buttons'); ok('mini corner lets clicks through', !await point(w * .03, w * .03));
+  items.find(i => i.label === 'Size').submenu.find(i => i.label === '160 px').click(); await wait(700); ok('mini version changes size', win.getBounds().width === 160);
+  await run("document.getElementById('mBig').click()"); await wait(1200); ok('full view comes back', win.getBounds().width > 200, win.getBounds().width);
+  const t = await run('__g().time'); items[0].click(); await wait(300); ok('hides', !win.isVisible()); await wait(4000); const dt = await run('__g().time') - t; ok('keeps sailing while hidden', dt > 3, dt.toFixed(1) + ' s');
+  items[0].click(); await wait(300); ok('shows again', win.isVisible());
+  console.log(bad ? bad + ' failed' : 'all passed'); app.exit(bad ? 1 : 0);
+}).catch(e => { console.log('FAIL', e); app.exit(1); });

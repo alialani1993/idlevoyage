@@ -1,7 +1,7 @@
 {
   "name": "idlevoyage",
   "productName": "Idle Voyage",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A pirate ship that sails in a compass on your desktop",
   "author": "Ali Al-Ani",
   "private": true,
@@ -9,10 +9,11 @@
   "scripts": {
     "sync": "node sync.js",
     "start": "node sync.js && electron .",
-    "dist": "node sync.js && electron-packager . \"Idle Voyage\" --platform=win32 --arch=x64 --out=dist --overwrite --asar --icon=icon.ico --ignore=\"^/(dist|sync.js)\""
+    "test": "node sync.js && electron test.js",
+    "dist": "node pack.mjs"
   },
   "devDependencies": {
-    "@electron/packager": "^20.3.1",
+    "@electron/packager": "20.3.1",
     "electron": "45.8.3"
   }
 }
