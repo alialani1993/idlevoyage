@@ -1,7 +1,7 @@
 {
   "name": "idlevoyage",
   "productName": "Idle Voyage",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A pirate ship that sails in a compass on your desktop",
   "author": "Ali Al-Ani",
   "private": true,

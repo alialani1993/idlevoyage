@@ -99,6 +99,9 @@ input[type=radio]:focus-visible{outline:2px solid #fff;outline-offset:4px}
 #port{top:58%;width:54%;text-align:center}
 #port h2{font:400 17px/1.15 "IM Fell English SC",Georgia,serif;margin:0 auto 6px;color:var(--cream);background:#1b0f07d9;border-radius:4px;box-shadow:0 0 0 1px #a98548;width:max-content;max-width:100%;padding:2px 10px}
 #port .act{padding:0 20px;font-size:18px}
+#port.stop{top:55%;width:62%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 7px}#port.stop h2{grid-column:1/-1}#port.stop .act{padding:3px 2px 4px;line-height:1.1}.act small{display:block;font-size:14px;line-height:1.1;font-weight:500}
+#stopBar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 6px;padding:5px 6px 5px 12px;border-radius:5px;background:#4a2a12;color:var(--cream);font-size:18px}#stopBar .act{color:var(--ink);padding:2px 14px 3px;line-height:1.1;font-size:17px}#stopBar.soon{background:#8c1a16}
+#mTime.stop{color:#ffd257;box-shadow:0 0 0 1.5px #d9a93f}
 .act:disabled{background:linear-gradient(#a89a80,#85775d);color:#40362a;cursor:default;box-shadow:0 0 0 1px #5a4a35;text-shadow:none}
 #sheet{position:absolute;inset:0 auto 0 50%;transform:translateX(-50%);width:min(100%,460px);z-index:4;display:flex;flex-direction:column;background:url(assets/paper.webp) 20% 10%/760px;border-radius:5px;box-shadow:inset 0 0 40px #7a4d1f90,0 0 0 1px #6b431a,0 16px 34px #000c;padding:8px 10px 0}
 #sheet header{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;gap:8px;margin:-2px -4px 2px 2px}
@@ -139,10 +142,10 @@ input[type=radio]:focus-visible{outline:2px solid #fff;outline-offset:4px}
   <div id="round">
    <canvas id="c" tabindex="0" aria-label="Compass window. Plus and minus keys change the zoom level."></canvas>
    <div id="vname" aria-hidden="true"></div>
-   <section id="port" hidden><h2 id="pname"></h2><button class="act" id="course">Set course</button></section>
+   <section id="port" hidden><h2 id="pname"></h2><button class="act" id="course">Set course</button><button class="act" id="stopGo" hidden>Sail on<small></small></button><button class="act" id="stopStay" hidden>Stay<small></small></button></section>
    <button class="act" id="go" hidden></button>
    <div id="mini"><span id="mTime" title="Time left"></span><span id="mGold"><img src="assets/gold.webp" alt="Gold"><b id="mNum"></b></span><div id="mOver"><button id="mBig" title="Full view" aria-label="Full view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button id="mGear" title="Settings" aria-label="Settings"><img src="assets/gear.webp" alt=""></button></div></div>
-   <section id="sheet" aria-label="Port and quest log" hidden><header><h2 id="where"></h2><button id="hold"></button><button id="shut" aria-label="Close">×</button></header><nav id="tabs"></nav><div id="page"></div></section>
+   <section id="sheet" aria-label="Port and quest log" hidden><header><h2 id="where"></h2><button id="hold"></button><button id="shut" aria-label="Close">×</button></header><div id="stopBar" hidden><b id="barTime"></b><button class="act" id="barStay">Stay<small></small></button></div><nav id="tabs"></nav><div id="page"></div></section>
   </div>
   <div id="hud">
    <button id="tiny" title="Mini version" aria-label="Mini version"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg></span></button>
@@ -186,7 +189,7 @@ const $=i=>document.getElementById(i),T=Math.PI*2,{sin,cos,hypot,atan2,min,max,a
 const clamp=(v,a,b)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t,wrap=a=>{a%=T;return a>PI?a-T:a<=-PI?a+T:a},rnd=(a,b)=>a+random()*(b-a);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ---------- tuning: change these to rebalance ---------- */
-const TUNE={worldScale:2.4,sailSpeed:1.15,topSpeed:17,rumPerPirate:.011,firstFight:[28,50],fightGap:[100,165],fightCost:32,hire:25,hireStep:12,shot:6,rum:8,fix:.35,voyageBonus:.02,extraStop:.3,maxQuests:4,sight:260,tax:1.5,
+const TUNE={worldScale:2.4,sailSpeed:1.15,topSpeed:17,rumPerPirate:.011,firstFight:[28,50],fightGap:[100,165],fightCost:32,hire:25,hireStep:12,shot:6,rum:8,fix:.35,voyageBonus:.02,extraStop:.3,stopTime:60,maxQuests:4,sight:260,tax:1.5,
  // battle: seconds per shot with one hand on the guns, hit chances, damage per hit, and how fast wounds are mended
  reload:7,crewPower:.75,hit:.66,foeHit:.60,dmg:[8,12],foeDmg:[2.4,4.2],foeReload:3.6,mend:.0025,mendFight:.0008,leak:.12,flood:.5,pump:1};
 const SHIPS=[
@@ -207,7 +210,7 @@ const ST=['Sails','Guns','Carpentry','Bilge'],JOB=['sailor','gunner','carpenter'
 const NAMES=['Mags','Odell','Pike','Juno','Barnaby','Tess','Corbin','Wren','Silas','Hattie','Moss','Dagny'];
 const pirate=(i,at)=>({id:i,n:NAMES[i],skill:[0,1,2,3,1,0,2,3,1,0,2,3][i],at});
 // a pirate's place: 0s sails, 10s guns, 20s carpentry, 30s bilge, 40s off duty
-const fresh=()=>({v:3,time:0,ship:0,guns:2,x:ISL[0].x+22,y:ISL[0].y+22,h:2.4,route:[],bonus:0,dock:0,ended:false,hull:100,water:0,leak:0,morale:90,shot:40,rum:20,gold:80,next:30,
+const fresh=()=>({v:3,time:0,ship:0,guns:2,x:ISL[0].x+22,y:ISL[0].y+22,h:2.4,route:[],bonus:0,stop:0,stops:0,total:0,dock:0,ended:false,hull:100,water:0,leak:0,morale:90,shot:40,rum:20,gold:80,next:30,
  crew:[pirate(0,0),pirate(1,10),pirate(2,20),pirate(3,40),pirate(4,41)],hired:5,trail:[[ISL[0].x+22,ISL[0].y+22]],z:1,foe:null,cargo:GOODS.map(()=>0),paid:GOODS.map(()=>0),mk:ISL.map(()=>GOODS.map(()=>1)),
  seen:ISL.map((o,i)=>i==0?2:hypot(o.x-ISL[0].x,o.y-ISL[0].y)<560*TUNE.worldScale?1:0),known:ISL.map(()=>null),quests:[],offers:null,done:0,sunk:0,wrecks:0,pick:0,log:'Docked at Gull Rest. Word is that Viper Bay, to the south, pays well for cotton.'});
 let G=fresh();
@@ -301,10 +304,16 @@ void main(){
 /* ---------- simulation ---------- */
 const nextPort=()=>{let b=-1,bd=1e9;ISL.forEach((o,i)=>{const dx=o.x-G.x,dy=o.y-G.y,d=hypot(dx,dy),ahead=(dx*sin(G.h)-dy*cos(G.h))/(d||1);const s=d*(ahead>0?1:2.2);if(s<bd){bd=s;b=i}});return b};
 const boom=(x,y,n,col,v=9)=>{for(let i=0;i<n;i++){const l=rnd(.6,1.3);puffs.push({x:x+rnd(-1,1),y:y+rnd(-1,1),vx:rnd(-v,v),vy:rnd(-v,v),l,l0:l,c:col,r:rnd(.8,2),a:rnd(0,6.3),k:random()*3|0})}};
-const land=i=>{G.dock=i;G.foe=null;balls=[];G.route=[];G.trail=[[round(G.x),round(G.y)]];const isNew=G.seen[i]<2;G.seen[i]=2;learn(i);
+const land=(i,stay=0)=>{G.dock=i;G.foe=null;balls=[];G.stop=stay;if(!stay){G.route=[];G.trail=[[round(G.x),round(G.y)]]}const isNew=G.seen[i]<2;G.seen[i]=2;learn(i);
  for(const q of G.quests){if(q.k=='deliver'&&q.to==i)q.d=q.n;if(q.k=='explore'&&isNew&&(q.to==i||q.to<0))q.d++}
  finish();if(isNew)say(`${ISL[i].n} is charted. Its prices are now on your price map.`);offer()};
 const dockAt=i=>{if(!G.ended&&G.bonus){G.gold+=G.bonus;say(`Docked at ${ISL[i].n}. Voyage bonus: +${G.bonus} gold.`)}else say(`Docked at ${ISL[i].n}. Voyage cut short, so no bonus.`);land(i);save();ui()};
+// a stop on the way: the port is open for a minute, then she sails on with the voyage bonus intact.
+// Staying longer ends the voyage there, and pays for the legs already sailed.
+const stopAt=i=>{G.route.shift();say(`Stopped at ${ISL[i].n}. She sails on in a minute.`);land(i,TUNE.stopTime);save();ui()};
+const sailOn=()=>{if(!G.stop)return;const n=ISL[G.dock].n;G.stop=0;G.dock=-1;G.next=max(G.next,TUNE.firstFight[0]);wake=[];if(tab&&tab!='Prices')tab='';if(G.z==2)setZ(1);say(`Leaving ${n}, bound for ${isl(G.route[0])}.`);save();ui()};
+const partPay=()=>min(G.bonus,round((G.total-left())*TUNE.voyageBonus*(1+TUNE.extraStop*max(0,G.stops-G.route.length-1))));
+const stay=()=>{if(!G.stop)return;const p=partPay();G.gold+=p;G.stop=0;G.bonus=0;G.route=[];G.trail=[[round(G.x),round(G.y)]];say(`In port at ${ISL[G.dock].n} for as long as you like. Earned ${p} gold for the way so far.`);save();ui()};
 const sink=()=>{let b=0,d=1e9;ISL.forEach((o,i)=>{const q=hypot(o.x-G.x,o.y-G.y);if(G.seen[i]==2&&q<d){d=q;b=i}});boom(G.x,G.y,30,'#fff');const lost=max(0,min(G.gold-60,round(G.gold*.35))),had=G.cargo.some(n=>n)||G.quests.some(q=>q.k=='deliver');G.wrecks++;G.gold-=lost;G.hull=SH().hull*.75;G.water=0;G.leak=0;G.gold=max(60,G.gold);G.shot=max(30,G.shot>>1);G.rum=max(12,G.rum);G.cargo=G.cargo.map(n=>n>>1);G.quests=G.quests.filter(q=>q.k!='deliver');wake=[];G.x=ISL[b].x+20;G.y=ISL[b].y+24;say(`She went down! You were hauled back to ${ISL[b].n} ${lost||had?` and lost ${lost?lost+' gold':''}${lost&&had?' and ':''}${had?'half your cargo':''}`:''}.`);land(b);save();ui()};
 const spawn=()=>{let f='crimson',d=1e9;for(const o of ISL)if(o.f!='free'){const q=hypot(o.x-G.x,o.y-G.y);if(q<d){d=q;f=o.f}}
  const wild=hypot(G.x-ISL[0].x,G.y-ISL[0].y)>850*TUNE.worldScale?.35:0,tier=clamp(round(G.ship*.85+wild+rnd(-.75,.55)),0,3),e=FOE[tier],side=random()<.5?-1:1,r=f=='azure'?62:120,a=G.h+side*rnd(.5,1.2),hp=e.hull*(.72+.5*G.guns/SH().guns)*rnd(.92,1.08)*(G.sunk||G.wrecks?1:.7);G.foe={f,tier,side,x:G.x+sin(a)*r,y:G.y-cos(a)*r,h:a+PI,hull:hp,max:hp,shield:f=='emerald'?4+tier*2:0,cd:2,t:0};
@@ -317,11 +326,11 @@ const step=dt=>{t+=dt;G.time+=dt;const S0=SH(),HM=S0.hull;
  for(const m of G.mk)for(let c=0;c<m.length;c++)m[c]+=(1-m[c])*dt/320;
  const fix=work(2);if(fix){G.hull=min(HM,G.hull+fix*(G.foe?TUNE.mendFight:TUNE.mend)*HM*dt);G.leak=max(0,G.leak-fix*.022*dt)}
  G.water=clamp(G.water+(G.leak*TUNE.flood-work(3)*TUNE.pump)*dt,0,100);
- if(G.dock>=0){spd=0;G.morale=min(100,G.morale+3*dt);return}
+ if(G.dock>=0){spd=0;G.morale=min(100,G.morale+3*dt);if(G.stop&&(G.stop-=dt)<=0){G.stop=1e-6;sailOn()}return}
  G.rum=max(0,G.rum-G.crew.length*TUNE.rumPerPirate*dt);G.morale=clamp(G.morale+(G.rum>0?.4:-2.2)*dt,0,100);
  const g=ISL[G.route[0]];let dx=g.x-G.x,dy=g.y-G.y,d=hypot(dx,dy);
  ISL.forEach((o,i)=>{if(!G.seen[i]&&hypot(o.x-G.x,o.y-G.y)<TUNE.sight){G.seen[i]=1;say(`Land ho! ${o.n} is on the chart.`)}});
- if(d<27+S0.len*.3){const i=G.route[0];if(G.route.length>1){say(`Passing ${g.n}.`);G.route.shift();if(G.seen[i]<2)G.seen[i]=1}else return dockAt(i)}
+ if(d<27+S0.len*.3){const i=G.route[0];return G.route.length>1?stopAt(i):dockAt(i)}
  let want=atan2(dx,-dy);for(const o of ISL)if(o!==g){const ox=o.x-G.x,oy=o.y-G.y,q=hypot(ox,oy);if(q<52){const a=wrap(atan2(ox,-oy)-G.h);if(abs(a)<1.5)want=G.h+(a>0?-1:1)*1.1}}
  const sp=(S0.speed+work(0)*TUNE.sailSpeed)*(1-G.water/160)*(G.foe?.5:1);spd=sp;G.h=wrap(G.h+clamp(wrap(want-G.h),-1,1)*min(1,sp/8)*.6*dt);
  G.x+=sin(G.h)*sp*dt;G.y-=cos(G.h)*sp*dt;
@@ -368,7 +377,7 @@ const ringPath=(a,b)=>{const M=S/2;c.beginPath();c.arc(M,M,a,0,T);c.arc(M,M,b,0,
 let blank=false,looks=0;
 const draw=()=>{view();c.setTransform(dpr,0,0,dpr,0,0);c.globalAlpha=1;c.clearRect(0,0,S,S);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';const M=S/2,paper=clamp((Z-1.2)/.6,0,1),near=1-clamp((Z-.12)/.5,0,1);
  c.save();c.beginPath();c.arc(M,M,Q*.99,0,T);c.clip();
- if(paper<1){foamMask();let k=blank?null:sea.draw();if(k){c.drawImage(k,0,0,S,S);/* some computers without a graphics chip draw nothing here: look once, and paint a plain sea instead */if(++looks==4&&c.getImageData(round(M*dpr),round(M*dpr),1,1).data[3]<200){blank=true;k=null}}if(!k){const g=c.createLinearGradient(S,0,0,S);g.addColorStop(0,'#2a6f7c');g.addColorStop(1,'#0c3644');c.fillStyle=g;c.fillRect(0,0,S,S)}}
+ if(paper<1){foamMask();let k=blank?null:sea.draw();if(k){c.drawImage(k,0,0,S,S);/* some computers without a graphics chip draw nothing here: look once, and paint a plain sea instead */if(++looks==4)try{if(c.getImageData(round(M*dpr),round(M*dpr),1,1).data[3]<200){blank=true;k=null}}catch{/* not allowed to look when opened straight from disk */}}if(!k){const g=c.createLinearGradient(S,0,0,S);g.addColorStop(0,'#2a6f7c');g.addColorStop(1,'#0c3644');c.fillStyle=g;c.fillRect(0,0,S,S)}}
  if(paper){c.globalAlpha=paper;const[a,b]=proj(0,0),w=3720*TUNE.worldScale*cam.s;c.fillStyle='#d3b482';c.fillRect(0,0,S,S);if(ok(paperImg))c.drawImage(paperImg,a-w/2,b-w/2,w,w);
   c.strokeStyle='#5a371a38';c.lineWidth=.8;const rx=-20*cam.s+a,ry=-20*cam.s+b;c.beginPath();for(let i=0;i<32;i++){const u=i*PI/16;c.moveTo(rx,ry);c.lineTo(rx+cos(u)*w,ry+sin(u)*w)}c.stroke();for(const r of[480,960,1440]){c.beginPath();c.arc(rx,ry,r*TUNE.worldScale*cam.s,0,T);c.stroke()}
   if(G.trail.length>1)dash([...G.trail,[G.x,G.y]],'#9c1f18');if(G.route.length)dash([[G.x,G.y],...G.route.map(i=>[ISL[i].x,ISL[i].y])],'#3a2110cc')}
@@ -435,19 +444,22 @@ let last='',tab='',lastS='',lastH='',item='',ashore=-1;
 const mult=()=>ISL[G.dock].f=='free'?1:TUNE.tax,cost=k=>round(TUNE[k]*mult()),fixCost=()=>max(1,Math.ceil((SH().hull-G.hull)*TUNE.fix+G.leak*4)),hireCost=()=>TUNE.hire+TUNE.hireStep*(G.crew.length-5);
 const eta=()=>{let d=0,p=G;for(const i of G.route){d+=hypot(ISL[i].x-p.x,ISL[i].y-p.y);p=ISL[i]}return d};
 // how far along the voyage is, and roughly how long is left, counting the battles still to come
-const left=()=>max(0,eta()-27-SH().len*.3),sailed=()=>{if(G.dock>=0)return 1;if(!G.total){let d=0;G.trail.forEach((p,i)=>{if(i)d+=hypot(p[0]-G.trail[i-1][0],p[1]-G.trail[i-1][1])});G.total=max(1,d+left())}return clamp(1-left()/G.total,0,1)};
-const guess=()=>{const v=(SH().speed+work(0)*TUNE.sailSpeed)*(1-G.water/160),d=left();let s=d/v,x=G.next;if(G.foe)s+=TUNE.fightCost*G.foe.hull/G.foe.max;while(d-x*v>90){s+=TUNE.fightCost;x+=(TUNE.fightGap[0]+TUNE.fightGap[1])/2}return s};
+const left=()=>max(0,eta()-27-SH().len*.3),sailed=()=>{if(G.dock>=0&&!G.stop)return 1;if(!G.total){let d=0;G.trail.forEach((p,i)=>{if(i)d+=hypot(p[0]-G.trail[i-1][0],p[1]-G.trail[i-1][1])});G.total=max(1,d+left())}return clamp(1-left()/G.total,0,1)};
+const guess=()=>{const v=(SH().speed+work(0)*TUNE.sailSpeed)*(1-G.water/160),d=left();let s=d/v+TUNE.stopTime*(G.route.length-1),x=G.next;if(G.foe)s+=TUNE.fightCost*G.foe.hull/G.foe.max;while(d-x*v>90){s+=TUNE.fightCost;x+=(TUNE.fightGap[0]+TUNE.fightGap[1])/2}return s};
+const mmss=s=>`${s/60|0}:${String(s%60).padStart(2,'0')}`,toGo=()=>mmss(Math.ceil(G.stop));
 const bonus=()=>round(eta()*TUNE.voyageBonus*(1+TUNE.extraStop*(G.route.length-1)));
 const ui=()=>{const w=round(G.water),v=[[round(min(100,spd/TOP*100)),G.dock<0&&!work(0)],[round(G.hull/SH().hull*100),G.hull<SH().hull*.35],[w,w>45]],rs=[['rRum',Math.ceil(G.rum),G.rum<4],['rShot',G.shot,G.shot<5]];
- const port=G.dock>=0,near=G.z==2&&!port?nextPort():-1,key=JSON.stringify([v,rs,G.z,port,G.dock,G.route,near,G.ended,G.pick,tab,ashore,G.quests.length,Z>1.7,abs(Z-1)<.2]);sheet();holdBox();if(key==last)return;last=key;
+ const port=G.dock>=0,near=G.z==2&&!port?nextPort():-1,key=JSON.stringify([v,rs,G.z,port,G.dock,G.route,near,G.ended,G.pick,tab,ashore,G.quests.length,Z>1.7,abs(Z-1)<.2,Math.ceil(G.stop)]);sheet();holdBox();if(key==last)return;last=key;
  v.forEach(([x,b],i)=>{const m=$('m'+i);m.classList.toggle('bad',!!b);m.lastElementChild.firstElementChild.style.width=x+'%'});
  for(const[id,x,b]of rs){$(id).lastElementChild.textContent=x;$(id).classList.toggle('bad',b)}
  $('p'+G.z).checked=true;// in port the last tab is the island itself; at sea it is the quest log
  const bk=$('book'),nm=port?`Go ashore at ${ISL[G.dock].n}`:'Quest log';bk.setAttribute('aria-pressed',port?TABS.includes(tab):tab=='Quests');bk.title=nm;bk.setAttribute('aria-label',nm);bk.classList.toggle('isle',port);bk.classList.toggle('call',port&&ashore!=G.dock);bk.firstElementChild.src=src(port?'isle'+G.dock:'book');$('nq').textContent=G.quests.length||'';$('nq').hidden=port||!G.quests.length;if(!port)ashore=-1;
- $('port').hidden=!(port&&G.z==1&&abs(Z-1)<.2&&!tab);if(port)$('pname').textContent=ISL[G.dock].n;
+ $('port').hidden=!(port&&G.z==1&&abs(Z-1)<.2&&!tab);if(port)$('pname').textContent=ISL[G.dock].n+(G.stop?`, sailing in ${toGo()}`:'');
+ // a timed stop: sail on now, or stay and end the voyage here
+ const st=G.stop>0;$('port').classList.toggle('stop',st);$('course').hidden=st;$('stopGo').hidden=$('stopStay').hidden=!st;$('stopBar').hidden=!st;if(st){const a=`+${partPay()} gold now`;$('stopGo').lastElementChild.textContent=`+${G.bonus} gold later`;$('stopStay').lastElementChild.textContent=$('barStay').lastElementChild.textContent=a;$('barTime').textContent=`Sailing in ${toGo()}`;$('stopBar').classList.toggle('soon',G.stop<=10)}
  $('goods').hidden=!(G.z==2&&!tab);fit();for(let i=-1;i<GOODS.length;i++)$('g'+i).setAttribute('aria-pressed',G.pick==i);
  const go=$('go');go.hidden=!(G.z==2&&Z>1.7&&!tab);const n=G.route.length;
- if(port){go.disabled=!n;const s=eta()/(SH().speed+work(0)*TUNE.sailSpeed);go.innerHTML=n?`Set sail, ${s<100?round(s/10)*10+' sec':(s/60).toFixed(1)+' min'}<br>+${bonus()} gold bonus`:'Tap an island'}else{go.disabled=G.ended;go.innerHTML=G.ended?`Heading to<br>${isl(G.route[0])}`:`End voyage<br>at ${isl(near<0?G.route[0]:near)}`}};
+ if(st){go.disabled=false;go.innerHTML=`Sail on now<br>or in ${toGo()}`}else if(port){go.disabled=!n;const s=eta()/(SH().speed+work(0)*TUNE.sailSpeed)+TUNE.stopTime*(n-1);go.innerHTML=n?`Set sail, ${s<100?round(s/10)*10+' sec':(s/60).toFixed(1)+' min'}<br>+${bonus()} gold bonus`:'Tap an island'}else{go.disabled=G.ended;go.innerHTML=G.ended?`Heading to<br>${isl(G.route[0])}`:`End voyage<br>at ${isl(near<0?G.route[0]:near)}`}};
 /* ---------- the ledger: market, quests, shipyard, prices ---------- */
 const TABS=['Market','Quests','Shipyard'],pic=(k,n='')=>`<img src="${src(k)}" alt="${n}">`;
 const btn=(a,l,ok=true)=>`<button class="act" data-a="${a}" ${ok?'':'disabled'}>${l}</button>`;
@@ -508,14 +520,15 @@ $('page').onclick=$('detail').onclick=act;
 $('shut').onclick=()=>openS('');
 const setZ=i=>{if(MINI)return;i=clamp(i,0,2);if(tab){tab='';ui()}if(i==G.z)return;G.z=i;sel=-1;if(calm)Z=i;$('vname').textContent=['Stations','Voyage','World'][i];replay($('vname'),'go');ui()};
 for(let i=0;i<3;i++)$('p'+i).onchange=$('p'+i).onclick=()=>setZ(i);$('book').onclick=()=>{if(G.dock>=0){ashore=G.dock;openS(TABS.includes(tab)?'':'Market')}else openS(tab=='Quests'?'':'Quests')};$('hold').onclick=()=>{openS('');pull(true)};
-$('course').onclick=()=>{setZ(2);say('Tap islands in order to plot a course. More stops pay a bigger bonus.')};
+$('course').onclick=()=>{setZ(2);say('Tap islands in order to plot a course. She waits a minute at each stop, and more stops pay a bigger bonus.')};
 $('goods').innerHTML='<button id="g-1" title="Hide prices">Off</button>'+GOODS.map((g,i)=>`<button id="g${i}" title="${g.n}">${pic(g.k,g.n)}</button>`).join('')+'<button id="list">List</button>';
 $('goods').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='list')return openS('Prices');G.pick=+b.id.slice(1);if(G.pick>=0){const g=GOODS[G.pick].n,k=G.known.filter(x=>x&&x[G.pick][0]).length;say(`${g} prices. Green: buy there. Gold: sell there.`+(k?'':' No port you know trades it.'))}ui()};
 // gold counts up to its new value, with a flash and a floating amount
 let shown=-1,had=-1;
 const purse=dt=>{if(shown<0)shown=had=G.gold;if(G.gold!=had){const d=G.gold-had;had=G.gold;$('gUp').textContent=(d>0?'+':'−')+abs(d);$('gUp').style.color=d>0?'#ffe08a':'#ffb3a3';replay($('gUp'),'go');if(d>0){replay($('gold'),'gain');replay($('mGold'),'gain')}if(calm)shown=had}
  if(shown!=had){const q=(had-shown)*min(1,dt*5);shown=abs(had-shown)<1?had:shown+(abs(q)<.2?Math.sign(q)*.2:q)}const n=round(shown).toLocaleString('en-US');if($('gNum').textContent!=n){$('gNum').textContent=$('mNum').textContent=n;$('gold').classList.toggle('long',n.length>4)}};
-$('go').onclick=()=>{if(G.dock>=0){if(!G.route.length)return;G.bonus=bonus();G.total=left();G.ended=false;const n=G.route[G.route.length-1];G.dock=-1;G.next=rnd(...TUNE.firstFight);G.trail=[[round(G.x),round(G.y)]];wake=[];say(`Sails up! Bound for ${isl(n)=='Uncharted island'?'uncharted waters':isl(n)}.`+(work(0)?'':' Nobody is on Sails, so this will be slow.')+(G.rum<6?' Rum is low.':''));setZ(1)}else{const i=nextPort(),d=sailed()*G.total;G.route=[i];G.total=max(1,d+left());G.ended=true;say(`Voyage cut short. Making for ${isl(i)}.`)}save();ui()};
+$('stopGo').onclick=()=>sailOn();$('stopStay').onclick=$('barStay').onclick=()=>stay();
+$('go').onclick=()=>{if(G.stop)return sailOn();if(G.dock>=0){if(!G.route.length)return;G.bonus=bonus();G.total=left();G.stops=G.route.length;G.ended=false;const n=G.route[G.route.length-1];G.dock=-1;G.next=rnd(...TUNE.firstFight);G.trail=[[round(G.x),round(G.y)]];wake=[];say(`Sails up! Bound for ${isl(n)=='Uncharted island'?'uncharted waters':isl(n)}.`+(work(0)?'':' Nobody is on Sails, so this will be slow.')+(G.rum<6?' Rum is low.':''));setZ(1)}else{const i=nextPort(),d=sailed()*G.total;G.route=[i];G.total=max(1,d+left());G.ended=true;say(`Voyage cut short. Making for ${isl(i)}.`)}save();ui()};
 const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*S/r.width,(e.clientY-r.top)*S/r.height]};
 const hitSlot=(x,y)=>{let b=-1,d=max(20,SLOT*Q*.7);for(const i of slots()){const[u,v]=slot(i),q=hypot(S/2+u*Q-x,S/2+v*Q-y);if(q<d){d=q;b=i}}return b};
 const hitIsle=(x,y)=>{let b=-1,d=max(24,Q*.10);ISL.forEach((o,i)=>{const[u,v]=proj(o.x,o.y),q=hypot(u-x,v-y);if(q<d){d=q;b=i}});return b};
@@ -524,11 +537,11 @@ const pts=new Map();let pinch=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size==2){const[a,b]=[...pts.values()];pinch=hypot(a[0]-b[0],a[1]-b[1]);drag=null;return}
  const[x,y]=at(e),r=hypot(x-S/2,y-S/2);if(r>Q*1.03){if(DESK){DESK.drag(true);drag={os:1};return}$('win').classList.remove('slide');drag={rim:1,sx:e.clientX-off.x,sy:e.clientY-off.y};return}
  if(G.z==0){const i=hitSlot(x,y),p=G.crew.find(p=>p.at==i);if(p&&sel<0)drag={p,x,y,x0:x,y0:y};else if(i>=0&&sel>=0){const s=G.crew.find(p=>p.id==sel);if(s.at==i)sel=-1;else place(s,i)}else sel=-1}
- if(G.z==2){const i=hitIsle(x,y);if(i<0)return;const o=ISL[i],what=G.seen[i]?`${o.n}, ${o.f=='free'?'a free port':'held by the '+FAC[o.f].n}.${G.seen[i]<2?' You have never landed there.':''}`:'Uncharted. Nobody aboard has been there.';if(G.dock<0){hov=i;return say(what,1)}
+ if(G.z==2){const i=hitIsle(x,y);if(i<0)return;const o=ISL[i],what=G.seen[i]?`${o.n}, ${o.f=='free'?'a free port':'held by the '+FAC[o.f].n}.${G.seen[i]<2?' You have never landed there.':''}`:'Uncharted. Nobody aboard has been there.';if(G.dock<0||G.stop){hov=i;return say(what,1)}
   const k=G.route.indexOf(i);if(k>=0){G.route.length=k;say(k?'Course shortened.':'Course cleared.',1)}else if(i==G.dock)say('You are already docked here.');else if(G.route.length<6){G.route.push(i);say(what,1)}ui()}};
 cv.onpointermove=e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size==2&&pinch){const[a,b]=[...pts.values()],k=hypot(a[0]-b[0],a[1]-b[1])/pinch;if(k>1.35||k<.74){setZ(G.z+(k>1?-1:1));pinch=0}return}
  const[x,y]=at(e);if(drag&&drag.os)return;if(drag&&drag.rim){const lx=innerWidth*.42,ly=innerHeight*.42;off={x:clamp(e.clientX-drag.sx,-lx,lx),y:clamp(e.clientY-drag.sy,-ly,ly)};move()}else if(drag){drag.x=x;drag.y=y;if(hypot(x-drag.x0,y-drag.y0)>6)drag.moved=1}
- else{hov=G.z==2?hitIsle(x,y):-1;cv.style.cursor=hypot(x-S/2,y-S/2)>Q*1.03?'move':hov>=0&&G.dock>=0||G.z==0&&hitSlot(x,y)>=0?'pointer':'default'}};
+ else{hov=G.z==2?hitIsle(x,y):-1;cv.style.cursor=hypot(x-S/2,y-S/2)>Q*1.03?'move':hov>=0&&G.dock>=0&&!G.stop||G.z==0&&hitSlot(x,y)>=0?'pointer':'default'}};
 const up=e=>{pts.delete(e.pointerId);if(drag&&drag.os)DESK.drag(false);if(drag&&drag.p){if(drag.moved){const i=hitSlot(drag.x,drag.y);if(i>=0&&i!=drag.p.at)place(drag.p,i)}else{sel=drag.p.id;say(`${drag.p.n}, best at ${ST[drag.p.skill]}. Tap a slot to move them.`)}}drag=null};
 cv.onpointerup=up;cv.onpointercancel=e=>{pts.delete(e.pointerId);if(drag&&drag.os)DESK.drag(false);drag=null};cv.onpointerleave=()=>hov=-1;
 let lock=0;$('win').addEventListener('wheel',e=>{if(e.target.closest('#sheet'))return;e.preventDefault();const n=performance.now();if(n<lock||abs(e.deltaY)<3)return;lock=n+420;setZ(G.z+(e.deltaY>0?1:-1))},{passive:false});
@@ -553,9 +566,9 @@ if(DESK){let held=false;addEventListener('pointerdown',()=>held=true,true);for(c
  setInterval(()=>{const n=performance.now();if(prev&&n-prev>900){run(min((n-prev)/1000,5));prev=n;ui()}},1000)}
 // the mini version's clock runs down by the second, and drifts to a new guess when the wind, crew or a battle changes it
 let clock=-1;const mini=dt=>{const f=G.foe?58:46;reach+=(f-reach)*(1-Math.exp(-dt*1.6));if(G.dock>=0){clock=-1}else{const g=guess();clock=clock<0||abs(g-clock)>25?g:max(0,clock-dt+(g-clock)*min(1,dt*.35))}
- const s=Math.ceil(clock),x=G.dock>=0?'In port':`${s/60|0}:${String(s%60).padStart(2,'0')}`;if($('mTime').textContent!=x)$('mTime').textContent=x};
+ const s=Math.ceil(clock),x=G.stop?`Sails ${toGo()}`:G.dock>=0?'In port':mmss(s);$('mTime').classList.toggle('stop',G.stop>0);if($('mTime').textContent!=x)$('mTime').textContent=x};
 // the download button on the web page: picks the visitor's system, and says how to open the first time
-if(!DESK){fetch('https://api.github.com/repos/alialani1993/idlevoyage/releases/latest').then(r=>r.status!=404,()=>true).then(yes=>$('dl').hidden=!yes);// stays hidden until there is a release to download
+if(!DESK){fetch('https://api.github.com/repos/alialani1993/idlevoyage/releases/latest').then(r=>r.status!=404,()=>false).then(yes=>$('dl').hidden=!yes);// stays hidden until there is a release to download
  const u=navigator.userAgent,sys=/Android|iPhone|iPad|Mobile/.test(u)||/Mac/.test(u)&&navigator.maxTouchPoints>1?'':/Win/.test(u)?'win':/Mac/.test(u)?'mac':/Linux|X11/.test(u)?'linux':'',N={win:'Windows',mac:'Mac',linux:'Linux'},pop=on=>{$('dlBox').hidden=!on;$('dlMore').setAttribute('aria-expanded',on)};
  const pick=k=>{for(const x in N)$('how-'+x).hidden=x!=k},main=$('dlMain');if(sys){main.href=$('dl-'+sys).href;main.lastElementChild.textContent='Download for '+N[sys]}else main.onclick=e=>{e.preventDefault();pop($('dlBox').hidden)};
  if(sys)main.addEventListener('click',()=>{pick(sys);pop(true)});pick(sys);$('dlMore').onclick=()=>pop($('dlBox').hidden);$('dlShut').onclick=()=>pop(false);for(const k in N)$('dl-'+k).addEventListener('click',()=>pick(k));addEventListener('keydown',e=>{if(e.key=='Escape')pop(false)});addEventListener('pointerdown',e=>{if(!e.target.closest('#dl'))pop(false)})}

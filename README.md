@@ -14,6 +14,9 @@ The tabs under the stats box hold the telescope, the hold and the quest log. You
   - **Stations:** drag pirates between Sails, Guns, Carpentry and Bilge at any time. A brass mark means a pirate is twice as good at that station.
   - **Voyage:** watch the ship sail and fight. In port, this is where you set a course.
   - **World:** in port, tap islands to plot a course. Tap a good to see its price map: green sells it cheaply, gold pays well for it. At sea, you can end the voyage early, but you lose the bonus.
+
+    A course can have several stops. The ship waits a minute at each one, with the market, quests and shipyard open, then sails on by herself with the full bonus still ahead. Choose Stay to end the voyage there, take the bonus for the way so far, and remain as long as you like.
+
 - **Boxes:** open the hold. Tap an item to see what you paid, where it sells best, or to throw it overboard.
 - **Island (in port):** the island's market, quests and shipyard.
 - **Red book (at sea):** your quest log. It takes the island's place when you sail.
