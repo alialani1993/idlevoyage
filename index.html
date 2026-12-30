@@ -171,7 +171,7 @@ input[type=radio]:focus-visible{outline:2px solid #fff;outline-offset:4px}
  </div>
  <aside id="note"><p>Buy goods where they are cheap and sell them where they are wanted.</p><p>The telescope zooms between your crew, the voyage and the world chart. You can also scroll or pinch.</p><p>The boxes open your hold. In port, tap the island for its market, quests and shipyard. At sea, that tab is your quest log.</p><p>Drag the wooden rim to move the window.</p></aside>
 </main>
-<div id="dl">
+<div id="dl" hidden>
  <div id="dlBar"><a class="act" id="dlMain" href="https://github.com/alialani1993/idlevoyage/releases/latest/download/Idle-Voyage-Windows.zip" aria-label="Download the desktop version"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10.5l5 5 5-5M4 20h16"/></svg><span>Get the desktop version</span></a><button class="act" id="dlMore" aria-label="All systems" aria-expanded="false"><svg viewBox="0 0 18 10" aria-hidden="true"><path d="M2 2l7 6 7-6"/></svg></button></div>
  <section id="dlBox" aria-label="Desktop version" hidden><header><h2>Sail on your desktop</h2><button id="dlShut" aria-label="Close">×</button></header><p>The same game in a see-through window that floats over your work. For computers only.</p>
   <div><a class="act" id="dl-win" href="https://github.com/alialani1993/idlevoyage/releases/latest/download/Idle-Voyage-Windows.zip">Windows</a><a class="act" id="dl-mac" href="https://github.com/alialani1993/idlevoyage/releases/latest/download/Idle-Voyage-Mac.zip">Mac</a><a class="act" id="dl-linux" href="https://github.com/alialani1993/idlevoyage/releases/latest/download/Idle-Voyage-Linux.tar.gz">Linux</a></div>
@@ -554,7 +554,8 @@ if(DESK){let held=false;addEventListener('pointerdown',()=>held=true,true);for(c
 let clock=-1;const mini=dt=>{const f=G.foe?58:46;reach+=(f-reach)*(1-Math.exp(-dt*1.6));if(G.dock>=0){clock=-1}else{const g=guess();clock=clock<0||abs(g-clock)>25?g:max(0,clock-dt+(g-clock)*min(1,dt*.35))}
  const s=Math.ceil(clock),x=G.dock>=0?'In port':`${s/60|0}:${String(s%60).padStart(2,'0')}`;if($('mTime').textContent!=x)$('mTime').textContent=x};
 // the download button on the web page: picks the visitor's system, and says how to open the first time
-if(!DESK){const u=navigator.userAgent,sys=/Android|iPhone|iPad|Mobile/.test(u)||/Mac/.test(u)&&navigator.maxTouchPoints>1?'':/Win/.test(u)?'win':/Mac/.test(u)?'mac':/Linux|X11/.test(u)?'linux':'',N={win:'Windows',mac:'Mac',linux:'Linux'},pop=on=>{$('dlBox').hidden=!on;$('dlMore').setAttribute('aria-expanded',on)};
+if(!DESK){fetch('https://api.github.com/repos/alialani1993/idlevoyage/releases/latest').then(r=>r.status!=404,()=>true).then(yes=>$('dl').hidden=!yes);// stays hidden until there is a release to download
+ const u=navigator.userAgent,sys=/Android|iPhone|iPad|Mobile/.test(u)||/Mac/.test(u)&&navigator.maxTouchPoints>1?'':/Win/.test(u)?'win':/Mac/.test(u)?'mac':/Linux|X11/.test(u)?'linux':'',N={win:'Windows',mac:'Mac',linux:'Linux'},pop=on=>{$('dlBox').hidden=!on;$('dlMore').setAttribute('aria-expanded',on)};
  const pick=k=>{for(const x in N)$('how-'+x).hidden=x!=k},main=$('dlMain');if(sys){main.href=$('dl-'+sys).href;main.lastElementChild.textContent='Download for '+N[sys]}else main.onclick=e=>{e.preventDefault();pop($('dlBox').hidden)};
  if(sys)main.addEventListener('click',()=>{pick(sys);pop(true)});pick(sys);$('dlMore').onclick=()=>pop($('dlBox').hidden);$('dlShut').onclick=()=>pop(false);for(const k in N)$('dl-'+k).addEventListener('click',()=>pick(k));addEventListener('keydown',e=>{if(e.key=='Escape')pop(false)});addEventListener('pointerdown',e=>{if(!e.target.closest('#dl'))pop(false)})}
 const run=s=>{while(s>0){const d=min(.05,s);step(d);s-=d}};

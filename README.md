@@ -36,7 +36,7 @@ npm test         # check click-through, dragging, the mini version and hiding
 npm run dist     # build the app for this computer in desktop/dist
 ```
 
-To put out a new version, change `version` in `desktop/package.json`, then push a matching tag such as `v0.2.1`. GitHub builds the app on Windows, Mac and Linux, runs the tests on each, and adds the files to the Releases page. The download button on the web page always gets the latest release.
+GitHub builds and tests the app on Windows, Mac and Linux whenever something in `desktop/` changes. To put out a new version, change `version` in `desktop/package.json`, push it, then open [the Desktop app workflow](https://github.com/alialani1993/idlevoyage/actions/workflows/desktop.yml) and choose Run workflow. It adds the files to the Releases page. The download button on the web page always gets the latest release.
 
 - **Move it:** drag the wooden rim.
 - **Gear:** size, keep on top, hide and quit. Right-clicking the compass or using the icon by the clock works too.
