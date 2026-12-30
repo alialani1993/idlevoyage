@@ -1,0 +1,4 @@
+/* fonts are bundled so the desktop app works offline */
+@font-face{font-family:Alegreya;font-weight:500;src:url(fonts/alegreya-latin-500-normal.woff2)}
+@font-face{font-family:Alegreya;font-weight:700;src:url(fonts/alegreya-latin-700-normal.woff2)}
+@font-face{font-family:"IM Fell English SC";font-weight:400;src:url(fonts/im-fell-english-sc-latin-400-normal.woff2)}

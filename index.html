@@ -15,6 +15,7 @@ canvas:focus-visible{border-radius:50%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
+html.desktop,.desktop body{background:none}.desktop #desk,.desktop #note{display:none!important}
 #desk{position:fixed;inset:0;background:url(assets/desk.webp) center/cover}
 #app{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:6px 0}
 #win{position:relative;flex:none;display:flex;flex-direction:column;align-items:center}
@@ -381,7 +382,7 @@ const world=()=>{const f=max(14,Q*.07),pf=max(13,Q*.062);
  for(const q of G.quests)if(q.to>=0){const[a,b]=proj(ISL[q.to].x,ISL[q.to].y),r=Q*.042,u=a-Q*.075,v=b-Q*.06+sin(t*3)*(calm?0:1.5);coin(u,v,r);txt('!',u,v+r*.08,r*1.9,'#4a1008')}
  const show=new Set(G.route);if(G.dock>=0)show.add(G.dock);if(hov>=0)show.add(hov);if(G.dock<0&&!G.ended)show.add(nextPort());
  for(const i of show){const o=ISL[i],[a,b]=proj(o.x,o.y),n=G.route.indexOf(i),L=G.route.length,s=n>=0&&n<L-1&&i!=hov?String(n+1):(n>0?n+1+'. ':'')+isl(i),y=b+Q*(o.y>700*TUNE.worldScale?-.135:.125);c.font=`400 ${f}px ${F}`;const h=max(0,Math.sqrt(max(0,(Q*.85)**2-(y-S/2)**2))-c.measureText(s).width/2-8);tag(s,clamp(a,S/2-h,S/2+h),y,f,n>=0?'#8c1a16e6':undefined)}};
-let hov=-1;const replay=(e,k)=>{e.classList.remove(k);void e.offsetWidth;e.classList.add(k)};
+let hov=-1;const DESK=window.desktop;if(DESK)document.documentElement.classList.add('desktop');const replay=(e,k)=>{e.classList.remove(k);void e.offsetWidth;e.classList.add(k)};
 
 /* ---------- interface ---------- */
 let last='',tab='',lastS='',lastH='',item='',ashore=-1;
@@ -472,19 +473,26 @@ const hitIsle=(x,y)=>{let b=-1,d=max(24,Q*.10);ISL.forEach((o,i)=>{const[u,v]=pr
 const place=(p,i)=>{const o=G.crew.find(q=>q.at==i);if(o)o.at=p.at;p.at=i;sel=-1;const s=i/10|0;say(s>3?`${p.n} is resting.`:`${p.n} to ${ST[s]}`+(p.skill==s?', and twice as good at it.':`. (Best at ${ST[p.skill]}.)`))};
 const pts=new Map();let pinch=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size==2){const[a,b]=[...pts.values()];pinch=hypot(a[0]-b[0],a[1]-b[1]);drag=null;return}
- const[x,y]=at(e),r=hypot(x-S/2,y-S/2);if(r>Q*1.03){$('win').classList.remove('slide');drag={rim:1,sx:e.clientX-off.x,sy:e.clientY-off.y};return}
+ const[x,y]=at(e),r=hypot(x-S/2,y-S/2);if(r>Q*1.03){if(DESK){DESK.drag(true);drag={os:1};return}$('win').classList.remove('slide');drag={rim:1,sx:e.clientX-off.x,sy:e.clientY-off.y};return}
  if(G.z==0){const i=hitSlot(x,y),p=G.crew.find(p=>p.at==i);if(p&&sel<0)drag={p,x,y,x0:x,y0:y};else if(i>=0&&sel>=0){const s=G.crew.find(p=>p.id==sel);if(s.at==i)sel=-1;else place(s,i)}else sel=-1}
  if(G.z==2){const i=hitIsle(x,y);if(i<0)return;const o=ISL[i],what=G.seen[i]?`${o.n}, ${o.f=='free'?'a free port':'held by the '+FAC[o.f].n}.${G.seen[i]<2?' You have never landed there.':''}`:'Uncharted. Nobody aboard has been there.';if(G.dock<0){hov=i;return say(what,1)}
   const k=G.route.indexOf(i);if(k>=0){G.route.length=k;say(k?'Course shortened.':'Course cleared.',1)}else if(i==G.dock)say('You are already docked here.');else if(G.route.length<6){G.route.push(i);say(what,1)}ui()}};
 cv.onpointermove=e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size==2&&pinch){const[a,b]=[...pts.values()],k=hypot(a[0]-b[0],a[1]-b[1])/pinch;if(k>1.35||k<.74){setZ(G.z+(k>1?-1:1));pinch=0}return}
- const[x,y]=at(e);if(drag&&drag.rim){const lx=innerWidth*.42,ly=innerHeight*.42;off={x:clamp(e.clientX-drag.sx,-lx,lx),y:clamp(e.clientY-drag.sy,-ly,ly)};move()}else if(drag){drag.x=x;drag.y=y;if(hypot(x-drag.x0,y-drag.y0)>6)drag.moved=1}
+ const[x,y]=at(e);if(drag&&drag.os)return;if(drag&&drag.rim){const lx=innerWidth*.42,ly=innerHeight*.42;off={x:clamp(e.clientX-drag.sx,-lx,lx),y:clamp(e.clientY-drag.sy,-ly,ly)};move()}else if(drag){drag.x=x;drag.y=y;if(hypot(x-drag.x0,y-drag.y0)>6)drag.moved=1}
  else{hov=G.z==2?hitIsle(x,y):-1;cv.style.cursor=hypot(x-S/2,y-S/2)>Q*1.03?'move':hov>=0&&G.dock>=0||G.z==0&&hitSlot(x,y)>=0?'pointer':'default'}};
-const up=e=>{pts.delete(e.pointerId);if(drag&&drag.p){if(drag.moved){const i=hitSlot(drag.x,drag.y);if(i>=0&&i!=drag.p.at)place(drag.p,i)}else{sel=drag.p.id;say(`${drag.p.n}, best at ${ST[drag.p.skill]}. Tap a slot to move them.`)}}drag=null};
-cv.onpointerup=up;cv.onpointercancel=e=>{pts.delete(e.pointerId);drag=null};cv.onpointerleave=()=>hov=-1;
+const up=e=>{pts.delete(e.pointerId);if(drag&&drag.os)DESK.drag(false);if(drag&&drag.p){if(drag.moved){const i=hitSlot(drag.x,drag.y);if(i>=0&&i!=drag.p.at)place(drag.p,i)}else{sel=drag.p.id;say(`${drag.p.n}, best at ${ST[drag.p.skill]}. Tap a slot to move them.`)}}drag=null};
+cv.onpointerup=up;cv.onpointercancel=e=>{pts.delete(e.pointerId);if(drag&&drag.os)DESK.drag(false);drag=null};cv.onpointerleave=()=>hov=-1;
 let lock=0;$('win').addEventListener('wheel',e=>{if(e.target.closest('#sheet'))return;e.preventDefault();const n=performance.now();if(n<lock||abs(e.deltaY)<3)return;lock=n+420;setZ(G.z+(e.deltaY>0?1:-1))},{passive:false});
 addEventListener('keydown',e=>{if(e.key=='+'||e.key=='=')setZ(G.z-1);if(e.key=='-')setZ(G.z+1);if(e.key=='Escape'&&tab)openS('')});
 addEventListener('resize',()=>{size();fit()});addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>document.hidden&&save());setInterval(()=>save(),5000);
-let prev=0;const frame=n=>{sea.lag?.(n-prev);const dt=min(.05,(n-prev)/1000||0);prev=n;step(dt);Z+=(G.z-Z)*(1-Math.exp(-dt*5.5));if(abs(G.z-Z)<.004)Z=G.z;ui();purse(dt);draw();requestAnimationFrame(frame)};
+// desktop app: the window is see-through, and only takes the mouse where something solid is drawn
+const wheelHit=(x,y)=>{const R=S*.972/2,dx=x-S/2,dy=y-S/2,r=hypot(dx,dy)/R;if(r<=.897)return true;if(r>.995)return false;const a=atan2(dx,-dy)-G.h-cam.r,k=a-round(a/(PI/4))*PI/4;return abs(sin(k))*r<.042};
+const solidAt=(x,y)=>{const el=document.elementFromPoint(x,y);if(!el)return false;if(el==cv){const r=cv.getBoundingClientRect();return wheelHit(x-r.left,y-r.top)}return!!el.closest('#hud,#sheet,#port,#go')&&el.id!='under'&&el.id!='hang'};
+if(DESK){let held=false;addEventListener('pointerdown',()=>held=true,true);for(const k of['pointerup','pointercancel','blur'])addEventListener(k,()=>held=false,true);DESK.onCursor((x,y)=>DESK.solid(held||solidAt(x,y)));addEventListener('contextmenu',e=>{e.preventDefault();DESK.menu()});
+ // keep sailing while the window is hidden, when the browser stops drawing
+ setInterval(()=>{const n=performance.now();if(prev&&n-prev>900){run(min((n-prev)/1000,5));prev=n;ui()}},1000)}
+const run=s=>{while(s>0){const d=min(.05,s);step(d);s-=d}};
+let prev=0;const frame=n=>{if(DESK&&n-prev<30)return requestAnimationFrame(frame);sea.lag?.(n-prev-(DESK?17:0));const gap=max(0,(n-prev)/1000||0),dt=min(.05,gap);prev=n;run(DESK?min(gap,2):dt);Z+=(G.z-Z)*(1-Math.exp(-dt*5.5));if(abs(G.z-Z)<.004)Z=G.z;ui();purse(dt);draw();requestAnimationFrame(frame)};
 const begin=()=>{learn(24);learn(0);offer()};
 const start=d=>{if(!(d&&d.v>=2))try{d=JSON.parse(localStorage.getItem(KEY))}catch{d=null}if(d&&d.v==2&&d.crew){const k=TUNE.worldScale;d.v=3;d.foe=null;d.trail=d.trail.map(([x,y])=>[x*k,y*k]);if(d.dock>=0){d.x=ISL[d.dock].x+22;d.y=ISL[d.dock].y+22}else{d.x*=k;d.y*=k}}if(d&&d.v==3&&d.crew)G={...G,...d};if(!G.offers&&G.dock>=0)begin();Z=G.z;say(G.log);ui();size();requestAnimationFrame(frame)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>G);
