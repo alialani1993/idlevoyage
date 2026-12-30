@@ -33,4 +33,9 @@ npm start        # run it
 npm run dist     # build a Windows app in desktop/dist
 ```
 
+- **Move it:** drag the wooden rim.
+- **Gear:** size, keep on top, hide and quit. Right-clicking the compass or using the icon by the clock works too.
+- **Mini version:** the button at the top left of the stats box shrinks the game to just the wheel. The ring shows the voyage across the top, hull at the lower left and water in the bilge at the lower right. Time left is at the top of the glass and gold at the bottom. Point at the glass for the buttons that open the full view and the settings menu, where you can pick a size from 160 to 440 px.
+- **Ctrl+Alt+P** hides or shows the ship. She keeps sailing while hidden.
+
 A window can only take the mouse everywhere or nowhere, so the app asks the game about 30 times a second whether the spot under the cursor is solid (`solidAt` in `index.html`) and switches click-through to match (`watch` in `desktop/main.js`).
