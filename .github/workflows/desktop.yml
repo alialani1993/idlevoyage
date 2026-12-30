@@ -39,7 +39,7 @@ jobs:
         run: |
           mkdir -p dist/open && cd dist/open
           case "$RUNNER_OS" in
-            Windows) tar -xf ../Idle-Voyage-Windows.zip; "./Idle Voyage/Idle Voyage.exe" & sleep 15; tasklist | grep -i "Idle Voyage" ;;
+            Windows) /c/Windows/System32/tar.exe -xf ../Idle-Voyage-Windows.zip; "./Idle Voyage/Idle Voyage.exe" & sleep 15; tasklist | grep -i "Idle Voyage" ;;
             macOS) ditto -x -k ../Idle-Voyage-Mac.zip .; codesign --verify --deep --strict "Idle Voyage.app"
               lipo -archs "Idle Voyage.app/Contents/MacOS/Idle Voyage"; /usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' "Idle Voyage.app/Contents/Info.plist"
               open "Idle Voyage.app"; sleep 15; pgrep -lf "MacOS/Idle Voyage"; screencapture -x "../test-darwin/desktop.png" || true
@@ -77,7 +77,7 @@ jobs:
           Idle Voyage in a see-through window that floats on your desktop. These are test builds and aren't signed, so your computer will warn you the first time.
 
           - **Windows:** unzip the folder and open `Idle Voyage.exe`. If a blue box appears, choose More info, then Run anyway.
-          - **Mac:** unzip it and open Idle Voyage. When your Mac refuses, go to System Settings, Privacy & Security, scroll down and choose Open Anyway.
+          - **Mac (macOS 13 or later, Apple or Intel chip):** unzip it and open Idle Voyage. When your Mac refuses, go to System Settings, Privacy & Security, scroll down and choose Open Anyway.
           - **Linux (64-bit Intel or AMD):** extract the folder and open `idle-voyage` inside it.
           N
           if gh release view "$V" >/dev/null 2>&1; then gh release upload "$V" files/Idle-Voyage-* --clobber

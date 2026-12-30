@@ -33,7 +33,7 @@ if (sys === 'darwin') {
   } else {
     fs.writeFileSync(path.join(folder, 'READ ME.txt'), `Idle Voyage, desktop test build\n\n1. Unzip the whole folder somewhere, such as your Desktop.\n2. Double-click "Idle Voyage.exe".\n3. If Windows shows a blue "Windows protected your PC" box, choose More info, then Run anyway.\n   It appears because this test build isn't signed.\n\n${drag}`.replace(/\n/g, '\r\n'));
     const zip = path.join(dist, 'Idle-Voyage-Windows.zip');
-    if (process.platform === 'win32') run('tar', ['-a', '-cf', zip, '-C', dist, 'Idle Voyage']); else run('zip', ['-qr9', zip, 'Idle Voyage'], { cwd: dist });
+    if (process.platform === 'win32') run(path.join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-a', '-cf', zip, '-C', dist, 'Idle Voyage']); else run('zip', ['-qr9', zip, 'Idle Voyage'], { cwd: dist });
   }
 }
 console.log(fs.readdirSync(dist));
