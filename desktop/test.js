@@ -26,7 +26,10 @@ app.whenReady().then(async () => {
   console.log('drawing with', await run("(()=>{const g=document.createElement('canvas').getContext('webgl');if(!g)return 'no WebGL';const e=g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'WebGL'})()"));
   ok('window is showing and on top', win.isVisible() && win.isAlwaysOnTop());
   let [x, y, w] = await spot('c'); await shot('full');
-  const px = (await win.webContents.capturePage()).toBitmap(); ok('corner is see-through', px[3] === 0, 'alpha ' + px[3]);
+  const pic = await win.webContents.capturePage(), px = pic.toBitmap(), wide_ = pic.getSize().width, k = wide_ / await run('innerWidth');
+  const at = (u, v) => { const i = 4 * (Math.round(v * k) * wide_ + Math.round(u * k)); return { r: px[i + 2], g: px[i + 1], b: px[i], a: px[i + 3] }; };
+  const corner = at(2, 2), sea = at(x + w * .2, y), rim = at(x - w * .392, y), card = at(...(await spot('bars')).slice(0, 2));
+  ok('corner is see-through', corner.a === 0); ok('sea is drawn', sea.a === 255 && sea.b > sea.r + 15, JSON.stringify(sea)); ok('wooden rim is drawn', rim.a === 255 && rim.r > rim.b + 15, JSON.stringify(rim)); ok('stats box is drawn', card.a === 255, JSON.stringify(card));
   ok('sea takes the mouse', await point(x, y));
   ok('corner lets clicks through', !await point(x - w * .47, y - w * .47));
   const [tx, ty] = await spot('box'); ok('tabs take the mouse', await point(tx, ty));
