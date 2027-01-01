@@ -41,7 +41,7 @@ const open = () => spawn(exe, [`--remote-debugging-port=${PORT}`, '--enable-unsa
 async function run(code) {                             // run something in the game's page; undefined when the app isn't there
   try {
     const page = (await (await fetch(`http://127.0.0.1:${PORT}/json`, { signal: AbortSignal.timeout(2000) })).json()).find(t => t.type === 'page'), ws = new WebSocket(page.webSocketDebuggerUrl);
-    return await new Promise((yes, no) => { setTimeout(no, 4000); ws.onerror = no; ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: code, returnByValue: true } })); ws.onmessage = e => { ws.close(); yes(JSON.parse(e.data).result.result.value); }; });
+    return await new Promise((yes, no) => { setTimeout(no, 4000); ws.onerror = no; ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: code, returnByValue: true } })); ws.onmessage = e => { ws.close(); yes(JSON.parse(e.data).result?.result?.value); }; });
   } catch {}
 }
 async function until(code, want, ms = 45000) { let v; for (const end = Date.now() + ms; Date.now() < end; await wait(400)) if (v = await run(code), want instanceof RegExp ? want.test(v || '') : v === want) return v; return v; }
