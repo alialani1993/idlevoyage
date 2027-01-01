@@ -37,13 +37,15 @@ npm install
 npm start        # run it
 npm test         # check click-through, dragging, the mini version and hiding
 npm run dist     # build the app for this computer in desktop/dist
+npm run test-update   # after dist: check that the packed app takes good updates and recovers from broken ones
 ```
 
-GitHub builds and tests the app on Windows, Mac and Linux whenever the game or `desktop/` changes. To put out a new version, change `version` in `desktop/package.json`, push it, then open [the Desktop app workflow](https://github.com/alialani1993/idlevoyage/actions/workflows/desktop.yml) and choose Run workflow. It adds the files to the Releases page. The download button on the web page always gets the latest release.
+GitHub builds and tests the app on Windows, Mac and Linux whenever the game or `desktop/` changes. To put out a new version, change `version` in `desktop/package.json`, push it, then open [the Desktop app workflow](https://github.com/alialani1993/idlevoyage/actions/workflows/desktop.yml) and choose Run workflow. It adds the files to the Releases page. Copies of the app that are 0.3.0 or newer then offer the update by themselves. They fetch only the game (about 1.3 MB) into the app's data folder, and `desktop/boot.js` starts it from there. A change of Electron version, or to `boot.js`, only reaches players who download the whole app again. The download button on the web page always gets the latest release.
 
 - **Move it:** drag the wooden rim.
 - **Gear:** size, keep on top, hide and quit. Right-clicking the compass or using the icon by the clock works too.
 - **Mini version:** the button at the top left of the stats box shrinks the game to just the wheel. The ring shows the voyage across the top, hull at the lower left and water in the bilge at the lower right. Time left is at the top of the glass and gold at the bottom. Point at the glass for the buttons that open the full view and the settings menu, where you can pick a size from 160 to 440 px.
+- **Updates:** the app asks GitHub for the latest release at launch and once a day. A red dot on the gear means there is a new version, and the panel has a button that fetches it and restarts. Nothing is installed without that click.
 - **Ctrl+Alt+P** hides or shows the ship. She keeps sailing while hidden.
 
 A window can only take the mouse everywhere or nowhere, so the app asks the game about 30 times a second whether the spot under the cursor is solid (`solidAt` in `index.html`) and switches click-through to match (`watch` in `desktop/main.js`). Linux desktops that use Wayland don't share the cursor's position, so there the window is cut to the outline of the wheel and boxes instead.

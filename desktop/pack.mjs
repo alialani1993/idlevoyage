@@ -1,6 +1,7 @@
 // Builds the desktop app for this computer's system into dist/, as one file to share. Mac builds need a Mac.
 import { packager } from '@electron/packager';
 import { execFileSync as run } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -11,7 +12,7 @@ const { version } = JSON.parse(fs.readFileSync(path.join(here, 'package.json')))
 const [out] = await packager({
   dir: here, out: dist, name: 'Idle Voyage', executableName: sys === 'linux' ? 'idle-voyage-app' : undefined,
   platform: sys, arch: sys === 'darwin' ? 'universal' : 'x64', asar: true, prune: false, overwrite: true,
-  ignore: [/^\/(dist|node_modules|fonts|sync\.js|test\.js|pack\.mjs|linux\.sh|desktop\.css|icon\.ic|package-lock)/],
+  ignore: [/^\/(dist|node_modules|fonts|sync\.js|test\.js|test-update|pack\.mjs|linux\.sh|desktop\.css|icon\.ic|package-lock)/],
   icon: path.join(here, 'icon'), appVersion: version, appBundleId: 'com.alialani.idlevoyage', appCategoryType: 'public.app-category.games',
   appCopyright: 'Ali Al-Ani', win32metadata: { CompanyName: 'Ali Al-Ani', FileDescription: 'Idle Voyage', ProductName: 'Idle Voyage' }
 });
@@ -35,5 +36,11 @@ if (sys === 'darwin') {
     const zip = path.join(dist, 'Idle-Voyage-Windows.zip');
     if (process.platform === 'win32') run(path.join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-a', '-cf', zip, '-C', dist, 'Idle Voyage']); else run('zip', ['-qr9', zip, 'Idle Voyage'], { cwd: dist });
   }
+}
+// what running copies fetch to update themselves. It is the same on every system, so the Linux build makes it
+if (sys === 'linux') {
+  const asar = path.join(dist, 'Idle Voyage', 'resources', 'app.asar'), all = fs.readFileSync(asar);
+  fs.copyFileSync(asar, path.join(dist, 'Idle-Voyage-Update.asar'));
+  fs.writeFileSync(path.join(dist, 'Idle-Voyage-Update.json'), JSON.stringify({ version, electron: JSON.parse(fs.readFileSync(path.join(here, 'node_modules/electron/package.json'))).version, size: all.length, sha256: createHash('sha256').update(all).digest('hex') }) + '\n');
 }
 console.log(fs.readdirSync(dist));

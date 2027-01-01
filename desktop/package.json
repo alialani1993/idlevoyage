@@ -1,16 +1,17 @@
 {
   "name": "idlevoyage",
   "productName": "Idle Voyage",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "A pirate ship that sails in a compass on your desktop",
   "author": "Ali Al-Ani",
   "private": true,
-  "main": "main.js",
+  "main": "boot.js",
   "scripts": {
     "sync": "node sync.js",
     "start": "node sync.js && electron .",
     "test": "node sync.js && electron test.js",
-    "dist": "node pack.mjs"
+    "dist": "node pack.mjs",
+    "test-update": "node test-update.mjs"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",

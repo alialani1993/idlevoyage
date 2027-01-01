@@ -11,6 +11,9 @@ contextBridge.exposeInMainWorld('desktop', {
   hide: () => ipcRenderer.send('hide'),
   quit: () => ipcRenderer.send('quit'),
   mini: (on, x, y) => ipcRenderer.send('mini', !!on, +x, +y),
+  onUpdate: fn => ipcRenderer.on('update', (e, s) => fn(s)),
+  check: () => ipcRenderer.send('check'),
+  update: () => ipcRenderer.send('update'),
   onFlip: fn => ipcRenderer.on('flip', () => fn()),
   menu: () => ipcRenderer.send('menu')
 });

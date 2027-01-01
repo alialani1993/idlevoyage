@@ -46,6 +46,14 @@ jobs:
               pkill -f "MacOS/Idle Voyage"; sleep 2; if arch -x86_64 /usr/bin/true 2>/dev/null; then (arch -x86_64 "Idle Voyage.app/Contents/MacOS/Idle Voyage" & sleep 25; pgrep -lf "MacOS/Idle Voyage" && echo "Intel half runs"); fi ;;
             Linux) sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1; tar -xzf ../Idle-Voyage-Linux.tar.gz; xvfb-run -a "./Idle Voyage/idle-voyage" & sleep 15; pgrep -f idle-voyage-app ;;
           esac
+      - name: Update the packed app, with good and broken updates
+        run: |
+          case "$RUNNER_OS" in
+            Windows) taskkill //F //IM "Idle Voyage.exe" || true; sleep 3; npm run test-update ;;
+            macOS) pkill -f "MacOS/Idle Voyage" || true; sleep 3; npm run test-update
+              codesign --verify --deep --strict "dist/Idle Voyage-darwin-universal/Idle Voyage.app" && echo "seal still intact" ;;
+            Linux) pkill -f idle-voyage-app || true; sleep 3; xvfb-run -a -s "-screen 0 1600x1200x24" npm run test-update ;;
+          esac
       - uses: actions/upload-artifact@v4
         if: always()
         with:

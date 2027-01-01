@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, Tray, ipcMain, screen, globalShortcut, nativeImage } = require('electron');
+const { app, BrowserWindow, Menu, Tray, ipcMain, screen, globalShortcut, nativeImage, dialog } = require('electron');
 const fs = require('fs'), path = require('path');
 
 const MAC = process.platform === 'darwin';
@@ -12,7 +12,7 @@ const SCALES = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6];
 // the mini version is only the wheel, drawn in a square of 320 and scaled to one of these sizes
 const MINI = 320, MINIS = [160, 190, 220, 260, 300, 360, 440];
 const HIDE_KEY = 'Control+Alt+P';
-let win, tray, ignoring = null, drag = null, last = '', idle = 0;
+let win, tray, updates, ignoring = null, drag = null, last = '', idle = 0;
 
 /* ---------- remembered settings ---------- */
 const file = () => path.join(app.getPath('userData'), 'window.json');
@@ -100,9 +100,30 @@ function follow() {                                    // the rim is being dragg
   win.setBounds({ x: drag.x + p.x - drag.px, y: drag.y + p.y - drag.py, width: drag.width, height: drag.height });
 }
 
+/* ---------- updates ---------- */
+function updated(s) {                                  // called whenever there is news about an update
+  if (!win) return;
+  win.webContents.send('update', s);
+  if (tray) tray.setToolTip(['found', 'manual'].includes(s.phase) ? `Idle Voyage: version ${s.version} is out` : 'Idle Voyage');
+  if (s.phase !== 'getting' || !s.part) menu();
+  if (s.phase === 'ready') setTimeout(async () => {    // the page saves first, then the new copy takes over
+    try { await win.webContents.executeJavaScript('0'); win.webContents.session.flushStorageData(); } catch {}
+    setTimeout(() => { app.relaunch(); app.quit(); }, 400);
+  }, 300);
+}
+async function askForUpdates() {                       // from the menu, which closes, so the answer needs its own box
+  const s = await updates.check(), box = o => dialog.showMessageBox({ title: 'Idle Voyage', buttons: ['OK'], ...o });
+  if (s.phase === 'latest') return box({ message: `You have the latest version, ${s.here}.` });
+  if (s.phase === 'unknown') return box({ message: "Couldn't check for updates.", detail: 'Make sure you are online, then try again.' });
+  if (!['found', 'manual'].includes(s.phase)) return;
+  const r = await box({ message: `Version ${s.version} is out. You have ${s.here}.`, detail: s.phase === 'found' ? 'Your ship keeps her place.' : 'This one needs the whole app downloaded again.', buttons: [s.phase === 'found' ? 'Update and restart' : 'Download', 'Later'], cancelId: 1 });
+  if (r.response === 0) updates.get();
+}
+
 /* ---------- menu ---------- */
 const toggle = () => { if (win.isVisible()) win.hide(); else { win.showInactive(); ignoring = null; ignore(true); } menu(); };
 function menu() {
+  const u = updates ? updates.state() : { phase: 'idle' };
   const m = Menu.buildFromTemplate([
     { label: win.isVisible() ? 'Lay low (hide)' : 'Show the ship', accelerator: HIDE_KEY, registerAccelerator: false, click: toggle },
     { type: 'separator' },
@@ -111,6 +132,8 @@ function menu() {
     { label: 'Size', submenu: set.mini ? MINIS.map(n => ({ label: n + ' px', type: 'radio', checked: set.small === n, click: () => sizeTo(n) })) : SCALES.map(s => ({ label: Math.round(s * 100) + '%', type: 'radio', checked: set.scale === s, click: () => { set.scale = s; const b = win.getBounds(); settle(b.x, b.y); menu(); } })) },
     { label: 'Bring back to the corner', click: () => { settle(); moved = true; if (!win.isVisible()) toggle(); } },
     { type: 'separator' },
+    u.phase === 'found' ? { label: `Update to ${u.version} and restart`, click: () => updates.get() } : u.phase === 'manual' ? { label: `Download version ${u.version}`, click: () => updates.get() }
+      : { label: ['getting', 'ready'].includes(u.phase) ? 'Updating\u2026' : 'Check for updates', enabled: !['checking', 'getting', 'ready'].includes(u.phase), click: askForUpdates },
     { label: 'Quit', click: () => app.quit() }
   ]);
   if (tray) tray.setContextMenu(m);
@@ -130,7 +153,9 @@ function start() {
   win.on('page-title-updated', e => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', e => e.preventDefault());
-  win.webContents.on('did-finish-load', () => { win.webContents.setZoomFactor(zoom); win.showInactive(); menu(); setTimeout(() => win && tell(), 300); });
+  win.webContents.on('did-finish-load', () => { win.webContents.setZoomFactor(zoom); win.showInactive(); menu(); setTimeout(() => { if (win) { tell(); win.webContents.send('update', updates.state()); } }, 300);
+    if (global.updateIsGood) setTimeout(async () => { try { if (await win.webContents.executeJavaScript("typeof __g === 'function' && __g().time > 0") && global.updateIsGood) global.updateIsGood(); } catch {} }, 3000);
+  });
   win.on('closed', () => { win = null; });
   win.loadFile(path.join(__dirname, 'game', 'index.html'), set.mini ? { hash: 'mini' } : {});
   const art = nativeImage.createFromPath(path.join(__dirname, 'icon.png'));
@@ -138,6 +163,8 @@ function start() {
   if (MAC) { small = nativeImage.createEmpty(); for (const n of [1, 2]) small.addRepresentation({ scaleFactor: n, width: 18 * n, height: 18 * n, buffer: art.resize({ width: 18 * n, height: 18 * n, quality: 'best' }).toPNG() }); }
   tray = new Tray(small); tray.setToolTip('Idle Voyage');
   if (!MAC) tray.on('click', toggle);                  // on a Mac the click already opens the menu
+  updates = require('./update.js')(updated);
+  setTimeout(updates.check, 8000); setInterval(updates.check, 24 * 3600000);
   menu();
   globalShortcut.register(HIDE_KEY, toggle);
   setInterval(watch, 33); setInterval(follow, 12);
@@ -168,6 +195,8 @@ ipcMain.on('mini', (e, on, x, y) => { if (mine(e) && Number.isFinite(x) && Numbe
 ipcMain.on('top', (e, on) => { if (mine(e)) onTop(on); });
 ipcMain.on('hide', e => { if (mine(e) && win.isVisible()) toggle(); });
 ipcMain.on('quit', e => { if (mine(e)) app.quit(); });
+ipcMain.on('check', e => { if (mine(e)) updates.check(); });
+ipcMain.on('update', e => { if (mine(e)) updates.get(); });
 ipcMain.on('menu', e => { if (mine(e)) menu().popup({ window: win }); });
 
 if (!app.requestSingleInstanceLock()) app.quit();
